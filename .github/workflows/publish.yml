@@ -34,6 +34,32 @@ jobs:
           $vsDir = & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $publisher = Join-Path $vsDir 'VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe'
           if (-not (Test-Path $publisher)) { throw "VsixPublisher.exe not found under $vsDir" }
+
+          # Work around VS 18 shipping lib\Microsoft.Identity.Client.dll 4.87.0.0 without a bindingRedirect from 4.85.2.0.
+          $tmpPubDir = Join-Path $env:RUNNER_TEMP 'vsixpub'
+          if (Test-Path $tmpPubDir) { Remove-Item -Recurse -Force $tmpPubDir }
+          Copy-Item -Recurse -Force (Split-Path $publisher) $tmpPubDir
+          $publisher = Join-Path $tmpPubDir 'VsixPublisher.exe'
+          $msalDll = Join-Path $tmpPubDir 'lib\Microsoft.Identity.Client.dll'
+          $cfgPath = "$publisher.config"
+          if ((Test-Path $msalDll) -and (Test-Path $cfgPath)) {
+            $cfgText = Get-Content -Raw $cfgPath
+            if ($cfgText -notmatch 'name="Microsoft\.Identity\.Client"') {
+              $msalVer = [System.Reflection.AssemblyName]::GetAssemblyName($msalDll).Version.ToString()
+              $redirect = @"
+      <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1">
+        <probing privatePath="lib\vsixpublisher;lib" />
+        <dependentAssembly>
+          <assemblyIdentity name="Microsoft.Identity.Client" publicKeyToken="0a613f4dd989e8ae" culture="neutral" />
+          <bindingRedirect oldVersion="0.0.0.0-$msalVer" newVersion="$msalVer" />
+        </dependentAssembly>
+      </assemblyBinding>
+"@
+              $cfgText = $cfgText -replace '</runtime>', "$redirect`n  </runtime>"
+              Set-Content -Path $cfgPath -Value $cfgText -NoNewline
+            }
+          }
+
           & $publisher publish `
             -payload 'src\WindowLayoutManager\bin\Release\net472\WindowLayoutManager.vsix' `
             -publishManifest 'publishManifest.json' `
