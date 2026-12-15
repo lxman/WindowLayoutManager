@@ -11,5 +11,6 @@ namespace WindowLayoutManager.Commands
         public const int ApplyLayout = 0x0101;
         public const int RenameLayout = 0x0102;
         public const int DeleteLayout = 0x0103;
+        public const int UpdateLayout = 0x0104;
     }
 }

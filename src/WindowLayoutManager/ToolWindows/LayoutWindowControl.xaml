@@ -45,7 +45,7 @@
         </Grid>
 
         <!-- Saved layouts for the active solution. Double-click (or Enter) applies;
-             right-click shows the VSCT-defined context menu (Apply / Rename / Delete).
+             right-click shows the VSCT-defined context menu (Apply / Update / Rename / Delete).
              Rename swaps the label for an in-place TextBox (Enter commits, Esc cancels). -->
         <ListBox Grid.Row="1" x:Name="SnapshotList"
                  MouseDoubleClick="SnapshotList_MouseDoubleClick"

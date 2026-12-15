@@ -33,6 +33,7 @@ namespace WindowLayoutManager.ToolWindows
             if (_commandService == null) return;
 
             AddLayoutCommand(LayoutCommandIds.ApplyLayout, () => _control.ApplySelected());
+            AddLayoutCommand(LayoutCommandIds.UpdateLayout, () => _control.UpdateSelected());
             AddLayoutCommand(LayoutCommandIds.RenameLayout, () => _control.RenameSelected());
             AddLayoutCommand(LayoutCommandIds.DeleteLayout, () => _control.DeleteSelected());
 

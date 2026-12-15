@@ -17,7 +17,7 @@ Double-click a saved layout → the files reopen arranged, each view jumps to it
 - **View ▸ Other Windows ▸ Window Layouts** opens the tool window.
 - Type a name and press **Enter** to capture the current state. Saving under an existing name asks, then **replaces** that layout — so re-saving after adding a breakpoint just works.
 - **Double-click** a layout (or select it and press Enter) to restore it.
-- **Right-click** a layout for **Apply**, **Rename**, and **Delete**.
+- **Right-click** a layout for **Apply**, **Update**, **Rename**, and **Delete**. **Update** replaces the selected layout with the current state and keeps its name and position.
 - No keyboard shortcuts ship by default, but the commands are rebindable: in **Tools ▸ Options ▸ Environment ▸ Keyboard**, search for `WindowLayouts` and assign whatever keys you like. The bindings only fire while the tool window has focus.
 - Apply is always **manual** — nothing is auto-applied when a solution opens. Unsaved changes prompt before documents close, and applying is blocked while debugging.
 

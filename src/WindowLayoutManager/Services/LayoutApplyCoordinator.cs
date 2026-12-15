@@ -58,18 +58,7 @@ namespace WindowLayoutManager.Services
             SolutionInfo solution = _solutionContext.CurrentSolution;
             if (solution == null) return;
 
-            DTE dte = GetDte();
-            var snapshot = new LayoutSnapshot
-            {
-                Id = Guid.NewGuid().ToString("D"),
-                Name = name.Trim(),
-                Created = DateTime.UtcNow.ToString("o"),
-                SchemaVersion = SnapshotStore.SchemaVersion,
-                VsVersion = GetVsMajorMinor(dte),
-                DocWellBlob = _documentWell.CaptureBlob(_sp),
-                ViewStates = _viewState.CaptureAll(_sp),
-                Breakpoints = _breakpoints.CaptureAll(dte),
-            };
+            LayoutSnapshot snapshot = CaptureSnapshot(name.Trim(), Guid.NewGuid().ToString("D"));
 
             await TaskScheduler.Default;   // persist off the UI thread
             SnapshotLoadResult loaded = await _store.LoadAsync(solution, ct);
@@ -114,6 +103,69 @@ namespace WindowLayoutManager.Services
 
             await _package.JoinableTaskFactory.SwitchToMainThreadAsync(ct);
             SnapshotsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        // ---- Update --------------------------------------------------------------------------
+
+        /// <summary>
+        /// Re-captures the current working context into an existing layout. Keeps the layout's Id,
+        /// name, and list position, and replaces only the captured state. The explicit Update
+        /// command needs no confirmation prompt.
+        /// </summary>
+        public async Task UpdateSnapshotAsync(LayoutSnapshot target, CancellationToken ct)
+        {
+            if (target == null || string.IsNullOrEmpty(target.Id)) return;
+            await _package.JoinableTaskFactory.SwitchToMainThreadAsync(ct);
+
+            SolutionInfo solution = _solutionContext.CurrentSolution;
+            if (solution == null) return;
+
+            LayoutSnapshot snapshot = CaptureSnapshot(target.Name, target.Id);
+
+            await TaskScheduler.Default;   // persist off the UI thread
+            SnapshotLoadResult loaded = await _store.LoadAsync(solution, ct);
+            if (!loaded.IsAuthoritative)
+            {
+                await _package.JoinableTaskFactory.SwitchToMainThreadAsync(ct);
+                Status?.Invoke(this, "Layout not updated. " + loaded.Warning);
+                return;
+            }
+
+            int index = loaded.Snapshots.FindIndex(s => s.Id == target.Id);
+            if (index < 0)
+            {
+                await _package.JoinableTaskFactory.SwitchToMainThreadAsync(ct);
+                Status?.Invoke(this, "Layout not updated — it no longer exists.");
+                SnapshotsChanged?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            snapshot.Name = loaded.Snapshots[index].Name;   // keep the stored name
+            loaded.Snapshots[index] = snapshot;
+            await _store.SaveAsync(solution, loaded.Snapshots, ct);
+
+            await _package.JoinableTaskFactory.SwitchToMainThreadAsync(ct);
+            Status?.Invoke(this, $"Updated \"{snapshot.Name}\".");
+            SnapshotsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        // ---- Capture helper ------------------------------------------------------------------
+
+        private LayoutSnapshot CaptureSnapshot(string name, string id)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            DTE dte = GetDte();
+            return new LayoutSnapshot
+            {
+                Id = id,
+                Name = name,
+                Created = DateTime.UtcNow.ToString("o"),
+                SchemaVersion = SnapshotStore.SchemaVersion,
+                VsVersion = GetVsMajorMinor(dte),
+                DocWellBlob = _documentWell.CaptureBlob(_sp),
+                ViewStates = _viewState.CaptureAll(_sp),
+                Breakpoints = _breakpoints.CaptureAll(dte),
+            };
         }
 
         // ---- Apply ---------------------------------------------------------------------------

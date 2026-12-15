@@ -178,6 +178,16 @@ namespace WindowLayoutManager.ToolWindows
                .Task.FileAndForget("WindowLayoutManager/Apply");
         }
 
+        internal void UpdateSelected()
+        {
+            if (!(SnapshotList.SelectedItem is SnapshotDisplayItem item)) return;
+            WindowLayoutManagerPackage pkg = WindowLayoutManagerPackage.Instance;
+            if (pkg == null) return;
+            pkg.JoinableTaskFactory
+               .RunAsync(() => pkg.ApplyCoordinator.UpdateSnapshotAsync(item.Snapshot, CancellationToken.None))
+               .Task.FileAndForget("WindowLayoutManager/Update");
+        }
+
         // ---- Delete / Rename ----
 
         internal void DeleteSelected()
